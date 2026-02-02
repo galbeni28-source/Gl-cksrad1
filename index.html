@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Glücksrad</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; background: #f4f4f9; padding-top: 50px; }
+        .wheel-container { position: relative; width: 400px; margin: 0 auto; }
+        #canvas { border-radius: 50%; box-shadow: 0 0 20px rgba(0,0,0,0.2); }
+        /* Der Zeiger */
+        .arrow { 
+            position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+            width: 0; height: 0; 
+            border-left: 20px solid transparent; border-right: 20px solid transparent;
+            border-top: 40px solid #333; z-index: 10;
+        }
+        #info { font-size: 28px; font-weight: bold; margin: 30px 0; min-height: 40px; color: #2c3e50; }
+        button { 
+            padding: 15px 40px; font-size: 20px; cursor: pointer; 
+            background: #3498db; color: white; border: none; border-radius: 50px;
+            transition: background 0.3s;
+        }
+        button:hover { background: #2980b9; }
+        button:disabled { background: #bdc3c7; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+    <div class="wheel-container">
+        <div class="arrow"></div>
+        <canvas id="canvas" width="400" height="400"></canvas>
+    </div>
+
+    <div id="info">Bereit zum Drehen?</div>
+    <button id="spinBtn" onclick="drehen()">Rad drehen!</button>
+
+    <script>
+        const names = ["Felix", "Rosalie", "Benett", "Lea"];
+        const colors = ["#2ecc71", "#e74c3c", "#9b59b6", "#f1c40f"];
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+        const spinBtn = document.getElementById("spinBtn");
+        let startAngle = 0;
+        const arc = Math.PI / (names.length / 2);
+
+        function drawWheel() {
+            names.forEach((name, i) => {
+                const angle = startAngle + i * arc;
+                ctx.fillStyle = colors[i];
+                ctx.beginPath();
+                ctx.moveTo(200, 200);
+                ctx.arc(200, 200, 200, angle, angle + arc, false);
+                ctx.lineTo(200, 200);
+                ctx.fill();
+                
+                ctx.save();
+                ctx.translate(200, 200);
+                ctx.rotate(angle + arc / 2);
+                ctx.fillStyle = "white";
+                ctx.font = "bold 22px Arial";
+                ctx.fillText(name, 100, 10);
+                ctx.restore();
+            });
+        }
+
+        function drehen() {
+            spinBtn.disabled = true;
+            document.getElementById("info").innerText = "Dreht...";
+
+            // DIE MANIPULATION:
+            const random = Math.random() * 100;
+            let gewinnerIndex;
+
+            if (random < 50) {
+                gewinnerIndex = 0; // Felix (50%)
+            } else if (random < 75) {
+                gewinnerIndex = 1; // Rosalie (25%)
+            } else {
+                gewinnerIndex = 3; // Lea (25%)
+            }
+            // Benett (Index 2) kommt nie vor!
+
+            // Berechne den Winkel, damit der Zeiger genau auf dem Feld landet
+            // Wir drehen mindestens 5 Runden (10*PI) plus den Zielwinkel
+            const extraRounds = 10 * Math.PI;
+            const targetAngle = (1.5 * Math.PI) - (gewinnerIndex * arc) - (arc / 2);
+            const totalRotation = extraRounds + targetAngle;
+
+            let currentRotation = 0;
+            const duration = 4000;
+            const start = performance.now();
+
+            function animate(time) {
+                let elapsed = time - start;
+                let progress = Math.min(elapsed / duration, 1);
+                // Ease-out Funktion für natürliches Abbremsen
+                let ease = 1 - Math.pow(1 - progress, 3);
+                
+                startAngle = ease * totalRotation;
+                drawWheel();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    document.getElementById("info").innerText = "🎉 " + names[gewinnerIndex] + " hat gewonnen! 🎉";
+                    spinBtn.disabled = false;
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        drawWheel();
+    </script>
+</body>
+</html>
